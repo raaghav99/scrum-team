@@ -12,10 +12,10 @@ The main session leads. Subagents each see only what their role needs, so that o
 | Role | Who | Sees | Gives back |
 |---|---|---|---|
 | Product owner | user, with the main session | everything | goal, acceptance criteria, final yes |
-| Architect | main session; for a large story an agent (opus) | criteria, code | design, interface, stories |
-| Developer | agent (sonnet) | criteria, design, code | code, unit tests |
-| Tester | agent (sonnet) | criteria, interface, test helpers; **never the code** | acceptance tests |
-| Code reviewer | agent (opus) | criteria, design, code; not the developer's explanations | proven bugs, measured optimizations |
+| Architect | main session; for a large story an agent (opus) | criteria, code | technology, folder structure with empty files, flow, interface, stories |
+| Developer | agent (sonnet) | criteria, design, code | code inside the architect's structure, unit tests |
+| Tester | agent (sonnet) | criteria, interface, empty interface stubs, test helpers; **never the real code** | acceptance tests |
+| Code reviewer | agent (opus) | criteria, design, code; not the developer's explanations | proven bugs, measured optimizations, new `check` rules |
 | Tool builder | agent (sonnet), once per project | design, code, tests | the project's own `check` command, proven with planted faults |
 | Test reviewer | agent (opus) | criteria, interface, tests, run times; **not the code** | bugs in the tests, missing cases, and a faster set: what runs in parallel, what to combine, what to run for which change |
 
@@ -26,28 +26,32 @@ Invoking this skill counts as the user's wish to use subagents for this task.
 ## Size first
 
 - **Small** (one or two files, clear): no team. Do it, test it, done.
-- **Medium**: developer, tester, code reviewer.
+- **Medium**: developer, tester, code reviewer, test reviewer, and the tool builder once for the `check` command (the gate needs it). Steps 1–6, 8, 9; step 7 only when data, money or permissions are touched. The main session is the architect. The test reviewer reads only new tests, failing tests and criteria without a test.
 - **Large** (several screens, data format, security, money, sync): everything below.
 
 Say the size in one line before starting.
 
-## The loop, one story at a time
+## One sprint per story
+
+A sprint is: criteria, design, code and tests, reviews, bug fixes, hand over. It then ends.
 
 1. **Goal and criteria** with the user: numbered, testable, also what must *not* happen. Ask only what changes the result. Save them in the project (`docs/criteria/`). No code before the user agrees; if they already said "build it", write down your assumptions and go on.
-2. **Design**: technical plan and interface (names, inputs, results, errors), split into stories that can be read in one go. Save it (`docs/design/`).
+2. **Design** by the architect, before anyone codes: the technologies and why, the flow from start to end, the folder and file structure, and the interface (names, inputs, results, errors), split into stories that can be read in one go. Save it (`docs/design/`). The architect also creates the files, with names and signatures and no logic.
 3. **Code reviewer attacks the design** before any code. Cheapest moment for a bug.
    **Tool builder, part A**, at the same time, if the project has no `tools/CHECKS.md`: the languages are fixed now.
-4. **Developer and tester at the same time**, in separate folders. The tester's folder holds no app code. The first time, **tool builder, part B**, follows as soon as there are tests.
-   **Gate:** the `check` command runs on the result. Not 0: back to the author with its output, no reviewer starts.
+4. **Developer and tester at the same time**, in separate folders. The developer fills in the architect's files. The tester's folder holds a copy of the empty files only, so its tests run and fail honestly until the real code arrives. The first time, **tool builder, part B**, follows as soon as there are tests.
+   **Gate:** the `check` command runs on the result. Not 0: back to the author of the failing file (a code file to the developer, a test to the tester) with its output; no reviewer starts. A gate bounce counts as a bug round (see the limit below), so a check that cannot pass does not go on forever.
 5. **Both reviewers at the same time**, with the hints from `check`. The code reviewer reads the change, the test reviewer reads the tests.
 6. **Put together**, run all old and new tests. Send each proven finding back to its author: bugs to the developer (failing test first), test findings to the tester.
-7. **Test the tests**: on a copy, put in 5 to 10 small mistakes on purpose, one of them a leak (something not closed). One that no test notices means a missing test.
-8. **Use the result for real** (start it, click through it, look at it).
+7. **Test the tests**: on a copy, put in 5 to 10 small mistakes on purpose, one of them a leak (something not closed). One that no test notices means a missing test: the tester adds it, and if it then shows a real bug the developer repairs it (step 6, same bug-round limit).
+8. **Use the result for real** (start it, click through it, look at it). A bug found here goes back to repair (step 6) under the same bug-round limit, not only into the bug diary.
 9. **Hand over** to the user: what works, what was not tested, what they must decide. Their yes ends the story. The tests join the regression set.
 
-## Rules of the loop
+## Rules of the sprint
 
-- **At most 3 rounds** of steps 5 and 6. Still open after that: stop and tell the user what is stuck, with the options.
+- **At most 3 bug rounds in a sprint.** A bug round is any time work goes back to be fixed: from the gate (step 4), the reviews (steps 5 and 6), the planted mistakes (step 7) or real use (step 8). Still open after the third: stop and tell the user what is stuck, with the options.
+- **The review closes after the last fix.** The reviewer who found a bug checks only that fix. When nothing is open, the review is over: no new round of looking.
+- **The structure is the architect's.** The developer does not rename, move or add to the interface. If it does not fit, it goes back to the architect, and the tester gets the change.
 - **The criteria decide** when code and test disagree. Unclear criteria go to the user, not to an agent's guess.
 - **A test is never changed just to pass**, and the developer never edits the tester's tests.
 - **Bugs before speed.** Optimizations only after all tests pass, and only with a number measured before and after. No measurable gain: do not do it.

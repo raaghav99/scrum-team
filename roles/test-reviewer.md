@@ -23,7 +23,7 @@ Prove it: say which wrong product would still pass, or which right product would
 - load: large data, long use, slow device
 - what worked before still works
 
-**Last: make them fast.** This is half of your job. Whoever writes tests writes one at a time; you see them all together. Measure first: time per test, processor and memory of the whole set. Then go through these in order:
+**Last: make them fast, but only once coverage is complete and the time budget is at risk.** Coverage always comes first; never trade a caught mistake for speed. Whoever writes tests writes one at a time; you see them all together. Measure first: time per test, processor and memory of the whole set. Then go through these in order:
 - **Parallel:** which tests share nothing (no file, port, database, clock, device) and can run at the same time? Give the groups. Say how many at once the machine's load limit allows: parallel saves waiting time, not processor work.
 - **Combine:** two tests with the same set-up that check different things become one with both checks, as long as a failure still says which check failed. If A can only pass when B is right, B is not needed on its own: name both.
 - **Only what is needed (correlation):** connect criterion, code area and tests: "changed this, run these". A program does it (step 4 of the `check` command); you check that its answer is right, and narrow it by hand only where you can say why nothing slips through. List criteria without a test and tests without a criterion. A change nobody can place means: run everything.

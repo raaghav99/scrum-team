@@ -33,7 +33,7 @@ or type `/scrum-team` and describe it. Claude first says how large the job is:
 | Size | Example | Who works |
 |---|---|---|
 | Small | one or two files, clear what to do | Claude alone, no team |
-| Medium | a normal feature | developer, tester, code reviewer |
+| Medium | a normal feature | developer, tester, code reviewer, test reviewer |
 | Large | several screens, stored data, security, money, sync | everybody |
 
 ## The team
@@ -49,14 +49,14 @@ or type `/scrum-team` and describe it. Claude first says how large the job is:
 
 Your own Claude Code session leads the team. You agree on the goal at the start and say yes at the end.
 
-## One story, nine steps
+## One sprint per story, nine steps
 
 1. **Goal.** You and Claude agree on numbered points that can be tested, also what must not happen.
-2. **Design.** The architect describes how it works and the names, inputs and errors.
+2. **Design.** The architect picks the technology, describes the flow and creates the folder structure with empty files.
 3. **Attack the design.** The code reviewer looks for bugs before any code exists. The first time, the tool builder starts on the `check` command.
 4. **Code and tests at the same time**, in separate folders. Then the gate: `check` must pass, or the work goes back.
 5. **Two reviews at the same time:** one of the code, one of the tests.
-6. **Repair**, then run all tests. After three rounds the team stops and tells you what is stuck.
+6. **Repair**, then run all tests. After three bug rounds the team stops and tells you what is stuck.
 7. **Test the tests.** Small mistakes are planted in a copy. One that no test notices means a test is missing.
 8. **Use it for real:** start it, click through it, look at it.
 9. **Your yes.** You hear what works and what was not tested.

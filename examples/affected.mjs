@@ -41,48 +41,59 @@ function reaches(file) {
 }
 
 if (flag('--criteria')) {
-  const of = {};
-  for (const d of walk('docs/criteria')) for (const [, n, text] of read(d).matchAll(/^(\d+\.\d+)\s+(.+)$/gm)) of[n] = { text, tests: [] };
+  const of = {}, dup = [];
+  // A criterion line may start with a list marker or be bold: "- 1.2 x", "**1.3** x".
+  for (const d of walk('docs/criteria')) for (const [, n, text] of read(d).matchAll(/^[-*#>\s]*\*{0,2}(\d+\.\d+)\*{0,2}[.):\s]+(.+)$/gm))
+    if (of[n]) dup.push(`${n} (${d})`); else of[n] = { text, tests: [] };
   for (const t of tests) for (const [, , name] of read(t).matchAll(/\b(?:test|testWidgets)\(\s*(['"])((?:\\.|(?!\1).)*)\1/gs))
     for (const n of (name.match(/^[\d., ]+/)?.[0] ?? '').match(/\d+\.\d+/g) ?? []) of[n]?.tests.push(`${t}: ${name}`);
   const none = Object.entries(of).filter(([, c]) => !c.tests.length);
   for (const [n, c] of Object.entries(of)) console.log(`${n} ${c.text.slice(0, 70)}\n${c.tests.map(t => '    ' + t).join('\n') || '    NO TEST'}`);
   console.log(`\n${Object.keys(of).length} criteria, ${none.length} without a test: ${none.map(([n]) => n).join(' ')}`);
+  if (dup.length) console.log(`! same number used twice (one hides the other): ${dup.join(' ')}`);
   process.exit(0);
 }
 
 const git = (...a) => execFileSync('git', ['-C', root, '-c', 'core.quotepath=off', ...a], { encoding: 'utf8' }).split('\n').filter(Boolean);
 let changed = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--since').map(f => f.replaceAll('\\', '/'));
-if (!changed.length) changed = [...new Set([...git('diff', '--name-only', since ?? 'HEAD'), ...git('ls-files', '--others', '--exclude-standard')])];
+// --no-renames: a renamed file shows as delete + add, so the old name is still seen (a test
+// that imported it must run). --relative: paths come out relative to the project root even when
+// the git repo sits above it (a monorepo), so they line up with the files walked below.
+if (!changed.length) changed = [...new Set([...git('diff', '--no-renames', '--relative', '--name-only', since ?? 'HEAD'), ...git('ls-files', '--others', '--exclude-standard')])];
 
 const map = existsSync(join(root, 'tools/test-map.json')) ? JSON.parse(read('tools/test-map.json')) : {};
 const need = new Map(), why = [], also = new Set();   // test file -> null (all of it) or a set of name patterns
 const add = (t, names) => { if (!need.has(t)) need.set(t, names && new Set(names)); else if (!names) need.set(t, null); else need.get(t)?.forEach && names.forEach(n => need.get(t).add(n)); };
 for (const f of changed) {
-  if (/\.(md|html)$/.test(f) || /^(docs\/|\.claude\/|\.git|tools\/(affected|test-map)\.)/.test(f)) { why.push(`${f}: no test`); continue; }
+  if (/\.md$/.test(f) || /^(docs\/|\.claude\/|\.git|tools\/(affected|test-map)\.)/.test(f)) { why.push(`${f}: no test`); continue; }
   if (/^(android|ios)\//.test(f)) { also.add('Build the app and start it on a phone or emulator: no test here covers native files.'); why.push(`${f}: only on a device`); continue; }
   const narrow = map[f];
   if (narrow && Object.keys(narrow).every(t => tests.includes(t))) {
     for (const [t, names] of Object.entries(narrow)) add(t, names === '*' ? null : names);
     why.push(`${f}: ${Object.keys(narrow).length} test files, narrowed by the map`); continue;
   }
+  // An asset is tied to a test only when the test names that asset (its path or its file name).
+  // Matching on the parent folder name alone ("assets") pulled in every unrelated asset test.
   const hit = dart.includes(f) || usedBy.has(f) ? reaches(f) : f.startsWith('test/files') || f.startsWith('test/vectors') || f.startsWith('assets/')
-    ? tests.filter(t => read(t).includes(f.split('/').pop()) || read(t).includes(f.split('/').slice(-2)[0])) : [];
+    ? tests.filter(t => read(t).includes(f) || read(t).includes(f.split('/').pop())) : [];
   const known = hit.length || dart.includes(f);
   (known ? hit : tests).forEach(t => add(t, null));
   why.push(`${f}: ${known ? hit.length + ' test files' + (hit.length ? '' : ' (NOT TESTED by anything)') : 'unknown kind of file, so everything'}`);
 }
 const out = { changed: changed.length, tests: [...need].map(([file, n]) => ({ file, names: n && [...n] })), of: tests.length, why, also: [...also] };
-if (flag('--json')) { console.log(JSON.stringify(out, null, 1)); process.exit(0); }
-why.forEach(w => console.log(w)); also.forEach(a => console.log('! ' + a));
-console.log(`\n${out.tests.length} of ${tests.length} test files needed:`);
 const esc = s => s.replace(/["$`\\]/g, '\\$&');
 const whole = out.tests.filter(t => !t.names).map(t => t.file), cmds = [];
 if (whole.length) cmds.push(`flutter test --no-pub -j 1 ${whole.join(' ')}`);
 // On Windows flutter is a .bat file, and "|" in an argument breaks there: one command for each name.
 for (const t of out.tests.filter(t => t.names)) for (const n of process.platform === 'win32' ? t.names : [t.names.join('|')])
   cmds.push(`flutter test --no-pub -j 1 ${t.file} --name "${esc(n)}"`);
-cmds.forEach(c => console.log('  ' + c));
+// --json prints the machine form; otherwise the human form. --run then runs, with either one.
+if (flag('--json')) console.log(JSON.stringify(out, null, 1));
+else {
+  why.forEach(w => console.log(w)); also.forEach(a => console.log('! ' + a));
+  console.log(`\n${out.tests.length} of ${tests.length} test files needed:`);
+  cmds.forEach(c => console.log('  ' + c));
+}
 if (flag('--run')) for (const c of cmds) {
   const r = spawnSync(c, { cwd: root, stdio: 'inherit', shell: true });
   if (r.status) process.exit(r.status);
