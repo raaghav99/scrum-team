@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>scrum-team: a team of AI agents for Claude Code</title>
+<meta name="description" content="A free skill for Claude Code. Developer, tester and reviewers work as separate agents, and each one sees only what the job needs. So one agent's mistake is not repeated by the next.">
+<meta name="theme-color" content="#E4EAED">
+<meta property="og:title" content="scrum-team: an AI team where nobody grades their own work">
+<meta property="og:description" content="A free skill for Claude Code. The tester never sees the code, so it cannot repeat the developer's mistake.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://raaghav99.github.io/scrum-team/">
+<meta property="og:image" content="https://raaghav99.github.io/scrum-team/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='6' width='17' height='17' fill='%23A9D4FF' transform='rotate(-5 10 14)'/%3E%3Crect x='14' y='10' width='16' height='16' fill='%23FFB3C7' transform='rotate(5 22 18)'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Gabarito;src:url(fonts/gabarito.woff2) format("woff2");font-weight:400 900;font-display:swap}
+@font-face{font-family:Atkinson;src:url(fonts/atkinson.woff2) format("woff2");font-weight:200 800;font-display:swap}
+:root{color-scheme:light;--room:#E4EAED;--board:#FCFDFD;--ink:#17264A;--soft:#4A5974;--line:#C3CFD6;
+--yellow:#FFE070;--sky:#A9D4FF;--pink:#FFB3C7;--mint:#A8E6C3;--lilac:#D3C4FF;--orange:#FFC48A;--red:#B71F36;--green:#0F6B40}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--room);color:var(--ink);font:400 1.125rem/1.55 Atkinson,system-ui,sans-serif}
+h1,h2,h3{font-family:Gabarito,system-ui,sans-serif;line-height:1.08;margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:clamp(2.35rem,1.6rem + 3.2vw,4rem);font-weight:800}
+h2{font-size:clamp(1.8rem,1.4rem + 1.6vw,2.6rem);font-weight:750}
+h3{font-size:1.25rem;font-weight:700}
+p{margin:0}
+a{color:inherit;text-underline-offset:.2em}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #2458D6;outline-offset:3px}
+.wrap{width:min(1140px,100% - 2.5rem);margin-inline:auto}
+section{padding-block:clamp(3rem,7vw,5.5rem)}
+.intro{max-width:62ch;margin-top:1rem;color:var(--soft)}
+
+/* sticky notes: flat paper, slightly turned, shadow only at the loose lower edge */
+.note{background:var(--c,var(--yellow));padding:.85rem 1rem;position:relative;box-shadow:0 9px 9px -8px rgba(23,38,74,.45)}
+.note b{font-family:Gabarito,system-ui,sans-serif;font-weight:700}
+
+/* first screen */
+.top{padding-block:clamp(2rem,5vw,4.5rem) clamp(2.5rem,6vw,5rem)}
+.top .wrap{display:grid;gap:2.5rem;align-items:center}
+.lead{margin-top:1.2rem;font-size:1.2rem;max-width:46ch}
+.acts{display:flex;flex-wrap:wrap;gap:.8rem 1.4rem;align-items:center;margin-top:1.7rem}
+.btn{display:inline-flex;align-items:center;min-height:52px;padding:.5rem 1.5rem;background:var(--ink);color:#fff;border:0;border-radius:8px;text-decoration:none;font-family:Gabarito,system-ui,sans-serif;font-weight:600;font-size:1.12rem}
+.btn:hover{background:#26407C}
+.plain{display:inline-flex;align-items:center;min-height:48px}
+
+/* the whiteboard */
+.board{background:var(--board);border:3px solid #AFBEC7;border-radius:14px;padding:1.1rem 1.1rem 1.2rem}
+.story{--c:var(--yellow);transform:rotate(-.6deg)}
+.desk{display:grid;grid-template-columns:1fr 14px 1fr;gap:.7rem;margin-top:1rem;align-items:stretch}
+.desk .note{min-height:9.2rem}
+.dev{--c:var(--sky);transform:rotate(-1.2deg)}
+.tst{--c:var(--pink);transform:rotate(1deg)}
+.wall{border-radius:3px;background:repeating-linear-gradient(0deg,var(--soft) 0 20px,transparent 20px 23px);transform-origin:bottom;transition:transform .5s ease}
+.readcode .wall{transform:scaleY(0)}
+.say,.n{font-family:Gabarito,system-ui,sans-serif}.say{display:block;margin-top:.45rem;font-size:1.05rem;line-height:1.35}
+.sum{font-family:Gabarito,system-ui,sans-serif;font-weight:650;font-size:1.3rem;white-space:nowrap;display:block;margin-top:.3rem}
+.result{margin-top:1rem;border:3px dashed var(--line);border-radius:10px;min-height:5.6rem;padding:.7rem 1rem;display:grid;align-content:center;gap:.1rem;transition:border-color .3s}
+.result .sum{margin:0;white-space:normal}
+.result.bad{border:3px solid var(--red);color:var(--red)} .result.good{border:3px solid var(--green);color:var(--green)}
+.hide{opacity:0;translate:0 14px}
+.fade{transition:opacity .45s ease,translate .45s ease}
+.cap{min-height:6.4em;margin-top:1rem}
+.stepper{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.stepper button{min-width:48px;height:48px;border:2px solid var(--line);background:transparent;border-radius:8px;font-family:Gabarito,system-ui,sans-serif;font-weight:650}
+.stepper button[aria-current]{background:var(--ink);border-color:var(--ink);color:#fff}
+.switch{display:grid;grid-template-columns:1fr 1fr;margin-bottom:1.1rem;border:2px solid var(--ink);border-radius:9px;overflow:hidden}
+.switch button{min-height:52px;border:0;background:transparent;padding:.35rem .5rem;line-height:1.2;font-weight:600;font-size:1.02rem}
+.switch button[aria-pressed=true]{background:var(--ink);color:#fff}
+.switch button:focus-visible{outline-offset:-5px;outline-color:#6EA0FF}
+.eg{font-size:.98rem;color:var(--soft);margin-top:.9rem}
+
+/* who sees what */
+.eyes{background:var(--board)}
+.pick{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.8rem}
+.pick button{border:0;min-height:52px;padding:.5rem 1.05rem;background:var(--c);font-family:Gabarito,system-ui,sans-serif;font-weight:650;font-size:1.08rem;box-shadow:0 9px 9px -8px rgba(23,38,74,.45)}
+.pick button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:0}
+.see{display:grid;gap:1.8rem;margin-top:1.8rem}
+.papers{display:grid;grid-template-columns:repeat(2,1fr);gap:.8rem;list-style:none;margin:0;padding:0}
+.papers li{position:relative;min-height:5.4rem;perspective:700px}
+.papers .in{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .5s ease}
+.papers .f,.papers .k{position:absolute;inset:0;backface-visibility:hidden;padding:.7rem .85rem;display:flex;align-items:center;line-height:1.2;border-radius:3px}
+.papers .f{background:var(--now);font-family:Gabarito,system-ui,sans-serif;font-weight:650;font-size:1.12rem}
+.papers .k{background:repeating-linear-gradient(135deg,#DCE4E8 0 9px,#D0DADF 9px 18px);color:#3E4C66;transform:rotateY(180deg);font-size:1rem}
+.papers .k span{background:#E9EEF1;padding:.1rem .4rem}
+.papers .no .in{transform:rotateY(180deg)}
+.about h3{font-size:1.6rem}
+.about dl{margin:.8rem 0 0;display:grid;gap:.9rem}
+.about dt{font-weight:700}.about dd{margin:0;max-width:56ch}
+
+/* the way of one story */
+.way{list-style:none;margin:2.2rem 0 0;padding:0;display:grid;gap:1rem;counter-reset:s}
+.way>li{counter-increment:s;display:grid;grid-template-columns:2.6rem 1fr;gap:.3rem .9rem;align-items:start}
+.way>li::before{content:counter(s);font:800 2rem/1.1 Gabarito,system-ui,sans-serif;text-align:right}
+.duo{display:grid;gap:.8rem}
+.way .note p{margin-top:.2rem}
+.gate{grid-column:2;border-left:6px solid var(--red);padding:.3rem 0 .3rem 1rem;margin-top:.5rem;max-width:62ch}
+.tag{font-weight:600}
+
+/* sizes */
+.sizes{display:grid;gap:1.4rem;margin-top:2rem}
+.sizes>div{border-top:4px solid var(--ink);padding-top:.9rem}
+.sizes p{margin-top:.4rem}
+.crew{display:flex;gap:.4rem;margin-top:.9rem;min-height:34px}
+.crew i{width:34px;height:34px;background:var(--c);display:block;box-shadow:0 7px 7px -6px rgba(23,38,74,.45)}
+
+/* terminal texts */
+pre{margin:0;overflow-x:auto;background:var(--ink);color:#F2F6FF;padding:1.1rem 1.2rem;border-radius:8px;font:500 1rem/1.6 ui-monospace,Consolas,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.check{background:var(--board)}
+.two{display:grid;gap:2rem;align-items:start}
+.nums{list-style:none;padding:0;margin:1.4rem 0 0;display:grid;gap:.8rem}
+.nums li{padding-left:1.1rem;border-left:4px solid var(--mint);max-width:58ch}
+.inst{display:grid;gap:1.6rem;margin-top:1.8rem;list-style:none;padding:0}
+.inst h3{margin-bottom:.6rem}
+.copy{margin-top:.6rem;min-height:48px;padding:.3rem 1.2rem;border:2px solid var(--ink);border-radius:8px;background:transparent;font-weight:600}
+.copy:hover{background:var(--board)}
+.honest{background:var(--board)}
+.honest ul{margin:1.4rem 0 0;padding-left:1.2rem;display:grid;gap:.8rem;max-width:68ch}
+footer{padding:2.4rem 0 3rem}
+footer .wrap{display:flex;flex-wrap:wrap;gap:.4rem 1.8rem;align-items:center}
+
+@media(min-width:640px){.papers{grid-template-columns:repeat(3,1fr)}.duo{grid-template-columns:1fr 1fr}.sizes{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:900px){.top .wrap{grid-template-columns:1fr 1.08fr;gap:3.5rem}.board{padding:1.5rem}.cap{min-height:4.9em}
+.see{grid-template-columns:1.25fr 1fr;gap:3rem}.two{grid-template-columns:1fr 1fr;gap:3.5rem}.inst{grid-template-columns:1fr 1fr;gap:2.5rem}
+.way{max-width:920px}}
+@media(max-width:400px){.wrap{width:min(1140px,100% - 1.7rem)}.board{padding:.8rem}.desk{gap:.4rem;grid-template-columns:1fr 10px 1fr}.desk .note{padding:.7rem .65rem}.sum{font-size:1.12rem}.say{font-size:1rem}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<main>
+<header class="top"><div class="wrap">
+  <div>
+    <h1>An AI team where nobody grades their own work</h1>
+    <p class="lead"><b>scrum-team</b> is a free skill for Claude Code. It gives a feature to separate agents: one writes the code, one writes the tests, others review. Each agent sees only what its job needs, so it cannot copy another one's mistake.</p>
+    <div class="acts"><a class="btn" href="#install">Install it</a><a class="plain" href="https://github.com/raaghav99/scrum-team">Read the code on GitHub</a></div>
+  </div>
+  <div>
+    <div class="board" id="demo">
+      <div class="switch" role="group" aria-label="Choose how the tester works">
+        <button type="button" data-mode="wall" aria-pressed="true">Tester never sees the code</button>
+        <button type="button" data-mode="read" aria-pressed="false">Tester reads the code first</button>
+      </div>
+      <div class="note story"><b>The story:</b> split a bill of <span class="n">100.00</span> between 3 people. The shares must add up to the bill.</div>
+      <div class="desk">
+        <div class="note dev fade" id="dev"><b>Developer</b><span class="say" id="devsay"></span><span class="sum" id="devsum"></span></div>
+        <div class="wall" aria-hidden="true"></div>
+        <div class="note tst fade" id="tst"><b>Tester</b><span class="say" id="tstsay"></span><span class="sum" id="tstsum"></span></div>
+      </div>
+      <div class="result" id="res"><span class="sum" id="ressum"></span><span id="ressay"></span></div>
+      <p class="cap" id="cap" aria-live="polite"></p>
+      <div class="stepper" id="stepper" role="group" aria-label="Steps of the example"></div>
+    </div>
+    <p class="eg">A worked example. Tap the steps, or switch the tester at the top.</p>
+  </div>
+</div></header>
+
+<section class="eyes"><div class="wrap">
+  <h2>See the project through their eyes</h2>
+  <p class="intro">An agent that has read an explanation tends to believe it. So the skill decides what each one gets to read. Pick a role.</p>
+  <div class="pick" id="pick" role="group" aria-label="Roles"></div>
+  <div class="see">
+    <ul class="papers" id="papers"></ul>
+    <div class="about" id="about" aria-live="polite"></div>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>How one story gets done</h2>
+  <p class="intro">Your Claude session leads the team. You are asked at the start and at the end, and in between only when something is unclear.</p>
+  <ol class="way">
+    <li><div class="note" style="--c:var(--yellow)"><b>Agree on the goal</b> <span class="tag">(you and Claude)</span><p>Numbered points that can be tested, also what must not happen.</p></div></li>
+    <li><div class="note" style="--c:var(--lilac)"><b>Design it</b> <span class="tag">(architect)</span><p>How it works, and the names, inputs and errors. Exact enough to write tests without seeing any code.</p></div></li>
+    <li><div class="duo"><div class="note" style="--c:var(--orange)"><b>Attack the design</b> <span class="tag">(code reviewer)</span><p>A bug costs least before the first line of code.</p></div><div class="note" style="--c:var(--mint)"><b>Build the check command</b> <span class="tag">(tool builder)</span><p>Only once per project.</p></div></div></li>
+    <li><div class="duo"><div class="note" style="--c:var(--sky)"><b>Write the code</b> <span class="tag">(developer)</span><p>The smallest change that does it.</p></div><div class="note" style="--c:var(--pink)"><b>Write the tests</b> <span class="tag">(tester)</span><p>At the same time, in a folder without the code.</p></div></div>
+      <p class="gate"><b>Gate:</b> the check command must pass. If it does not, the work goes back and no reviewer starts.</p></li>
+    <li><div class="duo"><div class="note" style="--c:var(--orange)"><b>Review the code</b> <span class="tag">(code reviewer)</span><p>Looks for what no program can judge. Every bug needs proof.</p></div><div class="note" style="--c:var(--orange)"><b>Review the tests</b> <span class="tag">(test reviewer)</span><p>Tests are code too. Finds wrong, missing and slow ones.</p></div></div></li>
+    <li><div class="note" style="--c:var(--sky)"><b>Repair</b> <span class="tag">(developer and tester)</span><p>Each repair of a bug starts with a test that fails.</p></div>
+      <p class="gate"><b>Three rounds at most.</b> If something is still open then, the team stops and tells you what is stuck.</p></li>
+    <li><div class="note" style="--c:var(--yellow)"><b>Test the tests</b> <span class="tag">(Claude)</span><p>5 to 10 small mistakes are planted in a copy. A mistake no test notices means a test is missing.</p></div></li>
+    <li><div class="note" style="--c:var(--yellow)"><b>Use it for real</b> <span class="tag">(Claude)</span><p>Start it, click through it, look at it.</p></div></li>
+    <li><div class="note" style="--c:var(--yellow)"><b>Your yes</b> <span class="tag">(you)</span><p>You hear what works, what was not tested and what you have to decide.</p></div></li>
+  </ol>
+</div></section>
+
+<section class="check"><div class="wrap two">
+  <div>
+    <h2>A program looks first, the AI after</h2>
+    <p class="intro">Paying an agent to find a missing bracket is a waste. So the tool builder makes one command for your project, from the usual tools of your language. It runs in seconds, and it blocks the review until the simple mistakes are gone.</p>
+    <ul class="nums" id="nums">
+      <li><b>Tried on a small JavaScript project:</b> 19 mistakes planted one at a time, 18 reported by the right rule. The correct project passed.</li>
+      <li><b>Missed:</b> a timer nobody stops, in a file that does stop another one. The instructions now ask for that case too. That addition has not been tried again yet.</li>
+      <li><b>Cost:</b> built once in 8 minutes for about 87,000 tokens. Each check after that took 1 to 6 seconds and no tokens.</li>
+    </ul>
+  </div>
+  <div><pre>$ node tools/check.mjs
+
+FAILED at step 4 (related tests), 2 to fix
+
+tests/split.test.mjs:5: 1.1 shares add up to the bill: 9999 !== 10000
+
+tests/split.test.mjs:11: 1.2 shares differ by one cent at most</pre><p class="eg">Real output, shortened. The lost cent from the example above was planted here, with money counted in cents.</p></div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>Small jobs get no team</h2>
+  <p class="intro">Before it starts, Claude says in one line how large the job is.</p>
+  <div class="sizes">
+    <div><h3>Small</h3><p>One or two files, and clear what to do. Claude does it alone and tests it.</p><div class="crew" aria-hidden="true"><i style="--c:var(--yellow)"></i></div></div>
+    <div><h3>Medium</h3><p>A normal feature. Developer, tester and code reviewer.</p><div class="crew" aria-hidden="true"><i style="--c:var(--yellow)"></i><i style="--c:var(--sky)"></i><i style="--c:var(--pink)"></i><i style="--c:var(--orange)"></i></div></div>
+    <div><h3>Large</h3><p>Several screens, stored data, security, money or sync. The whole team, all nine steps.</p><div class="crew" aria-hidden="true"><i style="--c:var(--yellow)"></i><i style="--c:var(--lilac)"></i><i style="--c:var(--sky)"></i><i style="--c:var(--pink)"></i><i style="--c:var(--orange)"></i><i style="--c:var(--orange)"></i><i style="--c:var(--mint)"></i></div></div>
+  </div>
+</div></section>
+
+<section class="honest"><div class="wrap">
+  <h2>What to know before you use it</h2>
+  <ul>
+    <li><b>It uses more of your limit.</b> Every agent starts fresh and reads its papers again. That is the price of independent eyes. Use it where a bug would hurt.</li>
+    <li><b>It takes longer</b> than asking Claude once.</li>
+    <li><b>It does not promise zero bugs.</b> At the end you get a list of what was not tested.</li>
+    <li><b>The walls are instructions, not locks.</b> The tester works in a folder without the code and is told not to look for it. Nothing technical stops it.</li>
+    <li><b>The example program is for Dart and Flutter.</b> For other languages the tool builder uses their own tools.</li>
+  </ul>
+</div></section>
+
+<section id="install"><div class="wrap">
+  <h2>Install it with one command</h2>
+  <p class="intro">You need <a href="https://code.claude.com/docs">Claude Code</a> and git. The skill is plain text files, so you can read all of it first.</p>
+  <ol class="inst">
+    <li><h3>Paste this into a terminal</h3><pre id="cmd">git clone https://github.com/raaghav99/scrum-team "$HOME/.claude/skills/scrum-team"</pre><button class="copy" type="button" data-copy="cmd">Copy command</button><p class="eg">Works in the Mac and Linux terminal, in Git Bash and in PowerShell.</p></li>
+    <li><h3>Start a new Claude Code session and say</h3><pre id="say">Use the scrum team to build a page where users can export their invoices as PDF.</pre><button class="copy" type="button" data-copy="say">Copy sentence</button><p class="eg">Or type /scrum-team and describe what you want.</p></li>
+  </ol>
+</div></section>
+</main>
+<footer><div class="wrap"><a class="plain" href="https://github.com/raaghav99/scrum-team">scrum-team on GitHub</a><a class="plain" href="https://github.com/raaghav99/scrum-team/issues">Report a problem</a><span>MIT licence, free to use and change</span></div></footer>
+
+<script>
+const $ = id => document.getElementById(id);
+
+// ---- the worked example
+const ex = {
+  wall: [
+    { cap: 'You and Claude agree on the story first. It says what must be true, not how to do it.' },
+    { dev: ['100.00 / 3 =', '33.33 each'], tst: ['All shares together must be', '100.00'], cap: 'Developer and tester start at the same time. The tester has only the story, so its test asks for what the story asks for.' },
+    { dev: ['100.00 / 3 =', '33.33 each'], tst: ['All shares together must be', '100.00'], res: ['bad', '3 × 33.33 = 99.99', 'Test failed: one cent is missing'], cap: 'The test catches it. The developer forgot the rest of the division, and the tester could not copy that.' },
+    { dev: ['The first one pays the rest:', '33.34 + 2 × 33.33'], tst: ['All shares together must be', '100.00'], res: ['good', '33.34 + 33.33 + 33.33 = 100.00', 'Test passed'], cap: 'The bug goes back to the developer. The test stays as it was. Now the bill is right.' }],
+  read: [
+    { cap: 'The same story. But this time one agent writes everything, or the tester reads the code first.' },
+    { dev: ['100.00 / 3 =', '33.33 each'], tst: ['The code gives 33.33, so I expect', '33.33 each'], cap: 'The tester looks at the code and writes down what it does.' },
+    { dev: ['100.00 / 3 =', '33.33 each'], tst: ['The code gives 33.33, so I expect', '33.33 each'], res: ['good', '33.33 = 33.33', 'Test passed'], cap: 'All green. But 3 × 33.33 is 99.99. One cent is gone, and this test will never say so.' }]
+};
+let mode = 'wall', step = 0, timer = 0;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function show(n) {
+  step = n; const s = ex[mode][n];
+  $('demo').classList.toggle('readcode', mode === 'read');
+  for (const w of ['dev', 'tst']) { $(w).classList.toggle('hide', !s[w]); if (s[w]) { $(w + 'say').textContent = s[w][0]; $(w + 'sum').textContent = s[w][1]; } }
+  $('res').className = 'result ' + (s.res?.[0] ?? ''); $('ressum').textContent = s.res?.[1] ?? ''; $('ressay').textContent = s.res?.[2] ?? '';
+  $('cap').textContent = s.cap;
+  $('stepper').replaceChildren(...ex[mode].map((_, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = i + 1; b.setAttribute('aria-label', 'Step ' + (i + 1)); if (i === n) b.setAttribute('aria-current', 'step'); b.onclick = () => { clearTimeout(timer); show(i); $('stepper').children[i].focus(); }; return b; }));
+}
+function play() { clearTimeout(timer); if (calm) return show(ex[mode].length - 1); show(0); const next = () => { if (step < ex[mode].length - 1) { show(step + 1); timer = setTimeout(next, 5200); } }; timer = setTimeout(next, 2600); }
+document.querySelectorAll('.switch button').forEach(b => b.onclick = () => { mode = b.dataset.mode; document.querySelectorAll('.switch button').forEach(x => x.setAttribute('aria-pressed', x === b)); play(); });
+show(0);
+new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { o.disconnect(); play(); } }, { threshold: .45 }).observe($('demo'));
+
+// ---- who sees what
+const papers = ['Goal and criteria', 'Design', 'Interface', 'Code', 'Tests', "Developer's explanations", 'Run times of the tests'];
+const roles = [
+  ['Tester', '--pink', [0, 2], 'A test written from the code repeats the mistakes of the code. The tester gets the story and the names of the functions, nothing more.', 'Acceptance tests, at least one for every criterion.'],
+  ['Developer', '--sky', [0, 1, 2, 3], "Works from the criteria and the design. The tester's tests are off limits: a test is never changed just to pass.", 'The code and its unit tests.'],
+  ['Code reviewer', '--orange', [0, 1, 2, 3], 'Does not get to hear why the developer thinks it is right. That keeps the look at the code fresh.', 'Proven bugs, and measured ways to make it faster.'],
+  ['Test reviewer', '--orange', [0, 2, 4, 6], 'Judges the tests by the criteria alone. Asks which broken product would still pass.', 'Bugs in the tests, missing cases, and a faster set.'],
+  ['Tool builder', '--mint', [1, 2, 3, 4], 'Comes once per project and builds the check command.', 'One command, proven with planted mistakes.'],
+  ['Architect', '--lilac', [0, 3], 'Usually the leading Claude session, for large stories an agent of its own.', 'The design, the interface and the stories.']];
+$('papers').innerHTML = papers.map(p => `<li><div class="in"><div class="f">${p}</div><div class="k"><span>${p}: hidden</span></div></div></li>`).join('');
+roles.forEach((r, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = r[0]; b.style.setProperty('--c', `var(${r[1]})`); b.onclick = () => look(i); $('pick').append(b); });
+function look(i) {
+  const [name, c, sees, why, gives] = roles[i];
+  [...$('pick').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+  $('papers').style.setProperty('--now', `var(${c})`);
+  [...$('papers').children].forEach((li, k) => { const no = !sees.includes(k); li.classList.toggle('no', no); li.querySelector('.f').ariaHidden = String(no); li.querySelector('.k').ariaHidden = String(!no); });
+  $('about').innerHTML = `<h3>${name}</h3><dl><div><dt>Why so little</dt><dd>${why}</dd></div><div><dt>Gives back</dt><dd>${gives}</dd></div></dl>`.replace('Why so little', sees.length > 2 || i > 3 ? 'How it works' : 'Why so little');
+}
+look(0);
+
+document.querySelectorAll('[data-copy]').forEach(b => { const old = b.textContent; b.onclick = async () => { try { await navigator.clipboard.writeText($(b.dataset.copy).textContent); b.textContent = 'Copied'; } catch { getSelection().selectAllChildren($(b.dataset.copy)); b.textContent = 'Marked, now copy it'; } setTimeout(() => b.textContent = old, 2500); }; });
+</script>
+</body>
+</html>
