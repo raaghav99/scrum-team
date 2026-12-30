@@ -69,6 +69,8 @@ Three rules do most of the work:
 
 ### Does the check command work?
 
+**One agent against the team, on a chess game:** [results, limits and code](https://raaghav99.github.io/scrum-team/proof.html).
+
 Tried on a small JavaScript project with 19 mistakes planted one at a time: 18 were reported by the right rule, and the correct project passed. Missed was a timer nobody stops, in a file that does stop another one. The instructions now ask for that case too; that addition has not been tried again yet. Building the command took 8 minutes and about 87,000 tokens, once. Each check after that took 1 to 6 seconds and no tokens.
 
 ## Good to know

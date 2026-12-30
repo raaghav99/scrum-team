@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chess</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>Chess</h1>
+    <p id="status" role="status">Loading…</p>
+    <p id="error" role="alert" hidden></p>
+    <div id="board" aria-label="Chess board"></div>
+    <div id="promotion" role="group" aria-label="Choose a piece for promotion" hidden>
+      <span>Promote to</span>
+      <button type="button" data-promo="q">Queen</button>
+      <button type="button" data-promo="r">Rook</button>
+      <button type="button" data-promo="b">Bishop</button>
+      <button type="button" data-promo="n">Knight</button>
+    </div>
+    <div class="actions">
+      <button type="button" id="new">New game</button>
+      <button type="button" id="undo" disabled>Undo</button>
+    </div>
+    <ol id="moves" aria-label="Moves played"></ol>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>scrum-team: one agent against the team, on a chess game</title>
+<style>
+body{margin:0;background:#E4EAED;color:#17264A;font:400 1.05rem/1.55 system-ui,sans-serif}
+main{width:min(820px,100% - 2rem);margin:auto;padding:2.5rem 0 3rem}
+h1{font-size:clamp(1.8rem,1.3rem + 2.5vw,2.8rem);line-height:1.1;margin:0 0 1rem}
+h2{margin:2.5rem 0 .6rem;font-size:1.35rem}
+a{color:inherit}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:1rem;margin-top:1.5rem}
+.card{padding:1rem 1.2rem;box-shadow:0 9px 9px -8px rgba(23,38,74,.45)}
+.card b{display:block;font-size:2rem;line-height:1.2}
+.scroll{overflow-x:auto;background:#FCFDFD;border:2px solid #C3CFD6;border-radius:10px}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:.55rem .8rem;border-top:1px solid #C3CFD6;vertical-align:top}
+tr:first-child th{border-top:0}
+.no{color:#B71F36;font-weight:650}.yes{color:#0F6B40;font-weight:650}
+</style>
+</head>
+<body>
+<main>
+<h1>One agent against the team: a chess game</h1>
+<p>Both sides built the same thing from the same spec: chess rules, a Node backend and a plain HTML, CSS and JavaScript page. Then they were judged by tests that no agent had seen, mostly published chess move counts.</p>
+<div class="cards">
+<div class="card" style="background:#A9D4FF">One agent<b>3 problems</b>about 112,000 tokens</div>
+<div class="card" style="background:#A8E6C3">Team, after repair<b>0 of those left</b>about 300,000 tokens</div>
+</div>
+
+<h2>What happened</h2>
+<div class="scroll"><table>
+<tr><th></th><th>One agent</th><th>Team</th></tr>
+<tr><td>Chess move counts, rules, notation, draws</td><td class="yes">all pass</td><td class="yes">all pass</td></tr>
+<tr><td>Tests of the tester who never saw the code (47)</td><td class="yes">47 pass</td><td class="yes">47 pass</td></tr>
+<tr><td>5 MB request gets a proper error</td><td class="no">connection dropped</td><td class="yes">fixed after review</td></tr>
+<tr><td>Page recovers if the server never answers</td><td class="no">freezes</td><td class="yes">fixed after review</td></tr>
+<tr><td>Stored games are limited</td><td class="no">grow for ever</td><td class="yes">fixed after review</td></tr>
+<tr><td>Huge number in a position is refused</td><td class="yes">yes</td><td class="yes">fixed after review</td></tr>
+</table></div>
+<p>The team's build had all four problems until the reviewer proved them. The one-agent build was then checked for the same four.</p>
+
+<h2>Who earned their tokens</h2>
+<div class="scroll"><table>
+<tr><th>Agent</th><th>Tokens</th><th>What it added</th></tr>
+<tr><td>One agent (Sonnet)</td><td>112,000</td><td>working game, 42 own tests, a real browser check</td></tr>
+<tr><td>Team developer (Sonnet)</td><td>115,000</td><td>working game, later the repair</td></tr>
+<tr><td>Team tester (Sonnet)</td><td>95,000</td><td>no code bug found; one of its own expected values was wrong</td></tr>
+<tr><td>Team reviewer (Opus)</td><td>87,000</td><td>four proven problems</td></tr>
+</table></div>
+<p>On this job the reviewer was worth it. The blind tester was not. These are the totals each agent run reported, without the session that led the team.</p>
+
+<h2>What this does not prove</h2>
+<ul>
+<li>One run on each side. Another run could come out differently.</li>
+<li>The reviewer is a stronger model than the single agent. Some of the gain may come from the model, not from the separate role.</li>
+<li>Chess rules are well known. A job with vaguer rules may treat the tester differently.</li>
+<li>The four problem checks were written after the review found them. Two of them only read the source.</li>
+<li>The one-agent build failed one more judge case (a <code>null</code> request body). The spec allows its answer, so it is not counted.</li>
+<li>An earlier try with five small functions gave no clear result either way.</li>
+</ul>
+
+<p><a href="https://github.com/raaghav99/scrum-team/tree/main/proof/chess">Spec, both programs and all tests</a> · <a href="./">Back to scrum-team</a></p>
+</main>
+</body>
+</html>

@@ -1,0 +1,20 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; background: #f4f1ea; color: #222; }
+main { width: min(100%, 496px); margin: 0 auto; padding: 8px; }
+[hidden] { display: none !important; }
+#status { font-size: 1.15rem; font-weight: 600; margin: 4px 0 8px; }
+#error { margin: 0 0 8px; padding: 8px; background: #fdd; color: #800; border: 1px solid #c66; }
+#board { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); width: 100%; aspect-ratio: 1; }
+.square { position: relative; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 0; line-height: 1;
+  font-size: min(9vw, 44px); cursor: pointer; touch-action: manipulation; }
+.light { background: #ecd8b4; }
+.dark { background: #a97c55; }
+.square.white-piece { color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 1px #000; }
+.square.black-piece { color: #111; }
+.square.selected { background: #f2e24b; }
+.square.target::after { content: ''; position: absolute; inset: 36%; border-radius: 50%; background: rgba(20, 110, 40, .75); }
+.square.target[data-piece]::after { inset: 4%; background: none; border: 3px solid rgba(20, 110, 40, .85); }
+.busy .square { cursor: progress; }
+#promotion, .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+#promotion button, .actions button { min-height: 44px; padding: 0 14px; font-size: 1rem; }
+#moves { display: grid; grid-template-columns: repeat(2, 1fr); gap: 2px 12px; padding: 0; list-style: none; }
