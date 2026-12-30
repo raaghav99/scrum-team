@@ -51,22 +51,15 @@ Your own Claude Code session leads the team. You agree on the goal at the start 
 
 ## One story, nine steps
 
-```mermaid
-flowchart TD
-  A["Step 1: You agree on the goal"] --> B["Step 2: Design"]
-  B --> C["Step 3: Reviewer attacks the design"]
-  C --> D["Step 4: Developer writes code"]
-  C --> E["Step 4: Tester writes tests"]
-  D --> G{"check command passes?"}
-  E --> G
-  G -- no --> D
-  G -- yes --> H["Step 5: Code review and test review"]
-  H --> I["Step 6: Repair, run all tests"]
-  I -- "still open, 3 rounds at most" --> H
-  I --> J["Step 7: Plant mistakes: do the tests notice?"]
-  J --> K["Step 8: Use it for real"]
-  K --> L["Step 9: Your yes"]
-```
+1. **Goal.** You and Claude agree on numbered points that can be tested, also what must not happen.
+2. **Design.** The architect describes how it works and the names, inputs and errors.
+3. **Attack the design.** The code reviewer looks for bugs before any code exists. The first time, the tool builder starts on the `check` command.
+4. **Code and tests at the same time**, in separate folders. Then the gate: `check` must pass, or the work goes back.
+5. **Two reviews at the same time:** one of the code, one of the tests.
+6. **Repair**, then run all tests. After three rounds the team stops and tells you what is stuck.
+7. **Test the tests.** Small mistakes are planted in a copy. One that no test notices means a test is missing.
+8. **Use it for real:** start it, click through it, look at it.
+9. **Your yes.** You hear what works and what was not tested.
 
 Three rules do most of the work:
 
